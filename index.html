@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Termsheet Wizard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --surface: #13132b;
+    --surface2: #1c1c38;
+    --border: #2a2a50;
+    --border-bright: #3d3d70;
+    --pink: #f472b6;
+    --violet: #a78bfa;
+    --cyan: #22d3ee;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --orange: #fb923c;
+    --text: #f0f0ff;
+    --muted: #7878a8;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 16px 100px;
+    background-image:
+      radial-gradient(ellipse 80% 40% at 20% -10%, rgba(167,139,250,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 110%, rgba(244,114,182,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 50% 50%, rgba(34,211,238,0.04) 0%, transparent 70%);
+  }
+
+  .container { max-width: 760px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header { text-align: center; margin-bottom: 40px; }
+  .header h1 {
+    font-size: 2rem; font-weight: 800; letter-spacing: -1px;
+    background: linear-gradient(135deg, #f0f0ff 0%, var(--violet) 50%, var(--pink) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header p { color: var(--muted); margin-top: 8px; font-size: 0.92rem; }
+  .roam-status {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 0.73rem;
+    padding: 4px 12px; border-radius: 99px; margin-top: 12px; font-weight: 500;
+  }
+  .roam-status.live { background: rgba(74,222,128,0.1); color: var(--green); border: 1px solid rgba(74,222,128,0.25); }
+  .roam-status.offline { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.25); }
+
+  /* ── Progress ── */
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+  .progress-bar { height: 5px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 99px; transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    background: linear-gradient(90deg, var(--violet), var(--pink), var(--cyan));
+    background-size: 200% 100%; animation: shimmer 3s linear infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* ── Step dots ── */
+  .steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 28px; }
+  .step-chip {
+    font-size: 0.7rem; padding: 3px 10px; border-radius: 99px; font-weight: 500;
+    background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+    transition: all 0.25s;
+  }
+  .step-chip.active {
+    background: linear-gradient(135deg, var(--violet), var(--pink));
+    color: white; border-color: transparent;
+    box-shadow: 0 0 12px rgba(167,139,250,0.4);
+  }
+  .step-chip.done { color: var(--green); border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.06); }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 16px;
+    animation: fadeSlide 0.28s cubic-bezier(.4,0,.2,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(167,139,250,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(14px) scale(0.99); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .step-number {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--violet); margin-bottom: 10px; opacity: 0.8;
+  }
+  .card-q { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+  .card-hint { font-size: 0.82rem; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+
+  /* ── Options ── */
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .options.cols-1 { grid-template-columns: 1fr; }
+
+  .option-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    color: var(--text);
+    text-align: left;
+    transition: all 0.18s cubic-bezier(.4,0,.2,1);
+    font-size: 0.9rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn::after {
+    content: ''; position: absolute; inset: 0; opacity: 0;
+    background: linear-gradient(135deg, rgba(167,139,250,0.08), rgba(244,114,182,0.06));
+    transition: opacity 0.18s;
+  }
+  .option-btn:hover { border-color: var(--violet); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(167,139,250,0.15); }
+  .option-btn:hover::after { opacity: 1; }
+  .option-btn:active { transform: scale(0.98); }
+
+  .option-btn.selected {
+    border-color: var(--violet);
+    background: rgba(167,139,250,0.1);
+    box-shadow: 0 0 0 1px var(--violet), 0 4px 24px rgba(167,139,250,0.2);
+  }
+  .option-btn.selected::after { opacity: 1; }
+
+  .opt-icon { font-size: 1.5rem; margin-bottom: 8px; display: block; }
+  .opt-label { font-weight: 600; font-size: 0.9rem; }
+  .opt-sub { font-size: 0.74rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .option-btn.selected .opt-sub { color: rgba(167,139,250,0.8); }
+  .option-btn.selected .opt-label { color: white; }
+
+  /* checkmark on selected */
+  .option-btn.selected::before {
+    content: '✓';
+    position: absolute; top: 10px; right: 12px;
+    font-size: 0.75rem; font-weight: 700;
+    color: var(--violet);
+  }
+
+  /* ── Disabled option (greyed-out, non-selectable) ── */
+  .option-btn.opt-disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+    filter: grayscale(50%);
+    overflow: visible;   /* allow tooltip to escape the button boundary */
+  }
+  .option-btn.opt-disabled:hover {
+    border-color: var(--border);
+    transform: none;
+    box-shadow: none;
+  }
+  .option-btn.opt-disabled:hover::after { opacity: 0; }  /* suppress shimmer */
+
+  /* Tooltip bubble — shown inside the button, positioned above it */
+  .opt-tip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 210px;
+    background: #13132b;
+    color: #c4b5fd;
+    border: 1px solid rgba(167,139,250,0.4);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 0.71rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+    white-space: normal;
+    z-index: 999;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+  /* Arrow */
+  .opt-tip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top-color: rgba(167,139,250,0.4);
+  }
+  .option-btn.opt-disabled:hover .opt-tip { display: block; }
+
+  .multi-hint {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.76rem; color: var(--amber); margin-bottom: 14px; font-weight: 500;
+  }
+
+  /* ── Alerts ── */
+  .alert { border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; line-height: 1.55; margin-top: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .alert.info  { background: rgba(167,139,250,0.08); border: 1px solid rgba(167,139,250,0.25); color: var(--violet); }
+  .alert.warn  { background: rgba(251,191,36,0.08);  border: 1px solid rgba(251,191,36,0.25);  color: var(--amber); }
+  .alert.error { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.25); color: var(--red); }
+  .alert.ok    { background: rgba(74,222,128,0.08);  border: 1px solid rgba(74,222,128,0.25);  color: var(--green); }
+
+  /* ── Nav ── */
+  .nav { display: flex; gap: 10px; margin-top: 24px; }
+  .btn { padding: 11px 22px; border-radius: 10px; border: none; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.18s; font-family: inherit; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--violet), var(--pink));
+    color: white;
+    box-shadow: 0 4px 16px rgba(167,139,250,0.3);
+  }
+  .btn-primary:hover { box-shadow: 0 6px 24px rgba(167,139,250,0.45); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-ghost { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border-bright); }
+
+  /* ── Output ── */
+  .output-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden; margin-bottom: 16px;
+    animation: fadeSlide 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  .output-header {
+    background: linear-gradient(135deg, rgba(167,139,250,0.12), rgba(244,114,182,0.08));
+    border-bottom: 1px solid var(--border);
+    padding: 22px 26px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .output-header h2 {
+    font-size: 1.25rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--text), var(--violet));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .output-header p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .output-header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .output-body { padding: 26px; }
+
+  .term-section { margin-bottom: 26px; }
+  .term-section-title {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin-bottom: 14px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .term-row { display: flex; gap: 12px; margin-bottom: 10px; font-size: 0.87rem; }
+  .term-key { color: var(--muted); min-width: 180px; flex-shrink: 0; }
+  .term-val { color: var(--text); font-weight: 500; flex: 1; }
+  .term-val.ok    { color: var(--green); }
+  .term-val.warn  { color: var(--amber); }
+  .term-val.block { color: var(--red); }
+  .term-val.info  { color: var(--violet); }
+
+  .flag-list { list-style: none; }
+  .flag-list li { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 11px; font-size: 0.85rem; line-height: 1.55; }
+  .flag-list li .dot { flex-shrink: 0; margin-top: 6px; width: 7px; height: 7px; border-radius: 50%; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px rgba(74,222,128,0.5); }
+  .dot-amber { background: var(--amber); box-shadow: 0 0 6px rgba(251,191,36,0.5); }
+  .dot-red   { background: var(--red);   box-shadow: 0 0 6px rgba(248,113,113,0.5); }
+  .dot-blue  { background: var(--violet); box-shadow: 0 0 6px rgba(167,139,250,0.5); }
+
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .badge { padding: 5px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; border: 1px solid; }
+  .badge-green { background: rgba(74,222,128,0.1);  color: var(--green);  border-color: rgba(74,222,128,0.3); }
+  .badge-red   { background: rgba(248,113,113,0.1); color: var(--red);    border-color: rgba(248,113,113,0.3); }
+  .badge-amber { background: rgba(251,191,36,0.1);  color: var(--amber);  border-color: rgba(251,191,36,0.3); }
+  .badge-blue  { background: rgba(167,139,250,0.1); color: var(--violet); border-color: rgba(167,139,250,0.3); }
+
+  .restart-btn {
+    display: block; width: 100%; padding: 14px;
+    background: var(--surface2); border: 1.5px dashed var(--border-bright);
+    color: var(--muted); border-radius: var(--radius);
+    font-size: 0.9rem; font-family: inherit; cursor: pointer; text-align: center;
+    transition: all 0.18s;
+  }
+  .restart-btn:hover { color: var(--text); border-color: var(--violet); background: rgba(167,139,250,0.06); }
+
+  /* ── Deal presets ── */
+  .preset-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px;
+  }
+  .preset-panel-title {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .preset-list { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 99px;
+    padding: 6px 6px 6px 14px; font-size: 0.8rem; color: var(--text);
+  }
+  .preset-chip .preset-load {
+    background: none; border: none; color: var(--text); font-family: inherit;
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; padding: 0;
+  }
+  .preset-chip .preset-load:hover { color: var(--violet); }
+  .preset-chip .preset-meta { font-size: 0.68rem; color: var(--muted); }
+  .preset-chip .preset-del {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 0.75rem; padding: 2px 6px; border-radius: 99px; font-family: inherit;
+  }
+  .preset-chip .preset-del:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+  .preset-save-row { display: flex; gap: 8px; align-items: center; }
+  .preset-name-input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: inherit; font-size: 0.82rem; padding: 8px 12px;
+    width: 190px; outline: none;
+  }
+  .preset-name-input:focus { border-color: var(--violet); }
+  .preset-saved-flash { font-size: 0.76rem; color: var(--green); }
+
+  .roam-insight {
+    background: rgba(34,211,238,0.06); border: 1px solid rgba(34,211,238,0.2);
+    border-radius: 10px; padding: 12px 14px; font-size: 0.8rem; color: var(--cyan);
+    line-height: 1.6; margin-top: 10px;
+  }
+  .roam-insight::before { content: '📡 Live from Roam · '; font-weight: 700; }
+
+  @media print {
+    body { background: white; color: #111; padding: 0; background-image: none; }
+    .no-print { display: none !important; }
+    .output-card { border: 1px solid #ddd; }
+    .output-header { background: #f5f5f5; }
+    .output-header h2 { -webkit-text-fill-color: #111; color: #111; }
+    .term-val.block { color: #c00; }
+    .term-val.warn  { color: #856404; }
+    .term-val.ok    { color: #155724; }
+    .term-val.info  { color: #5b21b6; }
+    .badge-green { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+    .badge-red   { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+    .dot-green { background: #28a745; box-shadow: none; }
+    .dot-amber { background: #856404; box-shadow: none; }
+    .dot-red   { background: #c00;    box-shadow: none; }
+    .dot-blue  { background: #5b21b6; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Termsheet <span>Wizard</span></h1>
+    <p>Choose your deal parameters → get required terms instantly</p>
+    <div id="roam-status" class="roam-status offline">⏳ Checking Roam connection…</div>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+// ── Roam bridge ────────────────────────────────────────────────────────────────
+const ROAM_BASE = 'http://localhost:3457';
+
+// ── Baked Roam rules ───────────────────────────────────────────────────────────
+// Generated by sync_roam.js — DO NOT EDIT BY HAND. Run `node sync_roam.js` (with
+// the Roam bridge up) to refresh. Used as fallback when the bridge is offline.
+// ROAM_BAKE_START
+const BAKED_ROAM = { generatedAt: null, graph: '', blocks: [] };
+// ROAM_BAKE_END
+
+// ── Roam Knowledge Base ────────────────────────────────────────────────────────
+class RoamKB {
+  constructor() {
+    this.blocks = [];   // [{text, uid, tags, source}]
+    this.status = 'idle'; // idle | loading | ready | error
+    this.loadedAt = null;
+    this.graphName = '';
+  }
+
+  // Extract [[Tag]] names from a block string
+  extractTags(text) {
+    const m = text.match(/\[\[([^\]]+)\]\]/g) || [];
+    return new Set(m.map(t => t.slice(2, -2).toLowerCase()));
+  }
+
+  // Reject noise: too short/long, emails, personal notes, no tags
+  isUsable(text) {
+    if (!text || text.length < 25 || text.length > 550) return false;
+    if (!text.includes('[[')) return false;
+    const noise = ['dear ', 'subject:', 'i have been', 'team,\n', 'option 1:', '---\n', 'best regards', 'executive summary'];
+    return !noise.some(n => text.toLowerCase().includes(n));
+  }
+
+  addBlock(text, uid, source) {
+    if (!this.isUsable(text)) return;
+    if (this.blocks.some(b => b.uid === uid)) return; // deduplicate
+    const tags = this.extractTags(text);
+    const clean = text.replace(/\[\[|\]\]/g, '').trim();
+    this.blocks.push({ text: clean, raw: text, uid, tags, source });
+  }
+
+  // Parse page content (rendered as "  - text\n  - text") into individual blocks
+  parsePageContent(content, pageTitle) {
+    if (!content) return;
+    content.split('\n').forEach((line, i) => {
+      const text = line.replace(/^[\s\-]+/, '').trim();
+      this.addBlock(text, `${pageTitle}::${i}`, pageTitle);
+    });
+  }
+
+  async load() {
+    this.status = 'loading';
+    this.updateStatusUI();
+
+    const PAGES = [
+      'FOCC', 'IOCC', 'NCDs', 'Mutual Funds', 'Insurance', 'ECB', 'VRR', 'NBFC',
+      'Security', 'FPI', 'HVDLE', 'CIC', 'Listed', 'Unlisted',
+      'Acquisition of Shares', 'Dividend Recap',
+    ];
+    const SEARCHES = [
+      'Acquisition of Shares', 'Dividend Recap', 'FPI', 'MIFOR', 'share pledge',
+      'security cover', 'Listed NCD', 'Unlisted NCD', 'credit enhancement',
+      'FOCC NCD', 'insurance listed', 'SARFAESI', 'HVDLE', 'GIFT City', 'WHT',
+      'Use of Proceeds', 'land acquisition', 'real estate NCD', 'VRR', 'IOCC',
+      'partly paid', 'forward rate', 'ODI', 'offshore loan', 'bank loan acquisition',
+    ];
+
+    try {
+      // 1. Health check
+      const h = await fetch(`${ROAM_BASE}/health`).then(r => r.json());
+      if (!h.ok) throw new Error('Roam offline');
+      this.graphName = h.graph;
+
+      // 2. Fetch pages in parallel
+      await Promise.all(PAGES.map(async title => {
+        try {
+          const d = await fetch(`${ROAM_BASE}/page?title=${encodeURIComponent(title)}`).then(r => r.json());
+          this.parsePageContent(d.content, title);
+        } catch {}
+      }));
+
+      // 3. Fetch search results in parallel
+      await Promise.all(SEARCHES.map(async q => {
+        try {
+          const d = await fetch(`${ROAM_BASE}/search?q=${encodeURIComponent(q)}`).then(r => r.json());
+          (d.blocks || []).forEach(b => this.addBlock(b.text, b.uid, `search:${q}`));
+        } catch {}
+      }));
+
+      this.loadedAt = new Date();
+      this.status = 'ready';
+    } catch {
+      // Bridge offline — fall back to rules baked in by sync_roam.js, if any
+      if (BAKED_ROAM.blocks.length) {
+        BAKED_ROAM.blocks.forEach(b => this.addBlock(b.text, b.uid, b.source));
+        this.graphName = BAKED_ROAM.graph || '';
+        this.status = this.blocks.length ? 'baked' : 'error';
+      } else {
+        this.status = 'error';
+      }
+    }
+    this.updateStatusUI();
+  }
+
+  // Query blocks relevant to a set of context tag names (lowercase)
+  query(contextTagNames) {
+    if (!contextTagNames.length || (this.status !== 'ready' && this.status !== 'baked')) return [];
+    const ctx = new Set(contextTagNames.map(t => t.toLowerCase()));
+
+    const scored = this.blocks
+      .map(b => ({ ...b, score: [...b.tags].filter(t => ctx.has(t)).length }))
+      .filter(b => b.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    // Remove near-duplicates (same first 70 chars)
+    const seen = new Set();
+    return scored.filter(b => {
+      const key = b.text.slice(0, 70);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 10);
+  }
+
+  updateStatusUI() {
+    const el = document.getElementById('roam-status');
+    if (!el) return;
+    if (this.status === 'loading') {
+      el.className = 'roam-status offline';
+      el.textContent = '⏳ Loading rules from Roam…';
+    } else if (this.status === 'ready') {
+      el.className = 'roam-status live';
+      el.innerHTML = `📡 ${this.graphName} · ${this.blocks.length} rules loaded · <a href="#" onclick="kb.load();return false;" style="color:inherit;opacity:0.7;">refresh</a>`;
+    } else if (this.status === 'baked') {
+      const when = BAKED_ROAM.generatedAt ? new Date(BAKED_ROAM.generatedAt).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) : 'unknown date';
+      el.className = 'roam-status offline';
+      el.innerHTML = `📦 Roam offline — using ${this.blocks.length} baked rules (synced ${when}) · <a href="#" onclick="kb.load();return false;" style="color:inherit;opacity:0.7;">retry live</a>`;
+    } else if (this.status === 'error') {
+      el.className = 'roam-status offline';
+      el.innerHTML = `⚠️ Roam offline — built-in rules only · <a href="#" onclick="kb.load();return false;" style="color:inherit;opacity:0.7;">retry</a>`;
+    }
+  }
+}
+
+const kb = new RoamKB();
+
+// Derive context tags from deal answers for KB querying
+function getDealContextTags(answers) {
+  const a = answers;
+  const tags = [];
+  if (a.entity_ownership === 'FOCC') tags.push('focc');
+  if (a.entity_ownership === 'IOCC') tags.push('iocc');
+  if (a.end_use === 'acquisition')    tags.push('acquisition of shares');
+  if (a.end_use === 'dividend_recap') tags.push('dividend recap');
+  if (a.end_use === 'land')           tags.push('real estate');
+  if (a.end_use === 'capex')          tags.push('capex');
+  if (a.end_use === 'refinancing')    tags.push('refinancing');
+  if (a.currency === 'USD')           tags.push('ecb');
+  const inv = a.investors || [];
+  if (inv.includes('mf'))        tags.push('mutual funds');
+  if (inv.includes('insurance')) tags.push('insurance');
+  if (inv.includes('fpi'))       tags.push('fpi');
+  if (inv.includes('banks'))     tags.push('banks');
+  if (inv.includes('nbfc'))      tags.push('nbfc');
+  if (inv.includes('ecb'))       tags.push('ecb', 'gift city', 'wht');
+  const sec = a.security_type || [];
+  if (sec.includes('share_pledge_only')) tags.push('security', 'share pledge');
+  if (sec.includes('credit_enhancement')) tags.push('credit enhancement', 'cic');
+  if (a.entity_listed === 'listed' || a.entity_listed_debt === 'yes') tags.push('listed', 'hvdle');
+  if (a.tenor === '90d_1y' || a.tenor === 'lt_90d') tags.push('ncds');
+  return [...new Set(tags)];
+}
+
+// ── State ──────────────────────────────────────────────────────────────────────
+const state = { step: 0, answers: {} };
+
+// ── Step definitions ───────────────────────────────────────────────────────────
+const BASE_STEPS = [
+  {
+    id: 'entity_listed',
+    title: 'Entity Status',
+    question: 'Is the issuing entity listed on any stock exchange?',
+    hint: 'This refers to listed equity — i.e. does the company\'s stock trade on NSE / BSE or any other exchange.',
+    type: 'single',
+    options: [
+      { value: 'listed',   icon: '🏛️', label: 'Yes — listed equity', sub: 'Shares trade on NSE / BSE or other exchange' },
+      { value: 'unlisted', icon: '🏢', label: 'No — unlisted equity', sub: 'Privately held, no listed equity' },
+    ]
+  },
+  {
+    id: 'entity_listed_debt',
+    title: 'Listed Debt',
+    question: 'Does the issuing entity have any outstanding listed debt instruments?',
+    hint: 'A company with outstanding listed bonds / NCDs / debentures is treated as a "listed entity" for debt issuance purposes — even if its equity is unlisted. Listed entities can only issue Listed NCDs going forward.',
+    type: 'single',
+    options: [
+      { value: 'yes', icon: '📋', label: 'Yes — has outstanding listed debt', sub: 'Listed bonds, NCDs or debentures are outstanding' },
+      { value: 'no',  icon: '✅', label: 'No — no outstanding listed debt',   sub: 'All existing debt is unlisted / private' },
+    ]
+  },
+  {
+    id: 'entity_ownership',
+    title: 'Ownership',
+    question: 'What is the ownership / control structure?',
+    hint: 'FOCC = Foreign-Owned and Controlled Company (determined by ultimate ownership — multi-level subsidiaries of a foreign parent are also FOCC). IOCC = Indian-Owned and Controlled Company.',
+    type: 'single',
+    options: [
+      { value: 'IOCC', icon: '🇮🇳', label: 'IOCC', sub: 'Indian-Owned & Controlled Company' },
+      { value: 'FOCC', icon: '🌐', label: 'FOCC', sub: 'Foreign-Owned & Controlled Company' },
+    ]
+  },
+  {
+    id: 'currency',
+    title: 'Currency',
+    question: 'What currency is the facility denominated in?',
+    hint: 'Currency refers to the denomination of the instrument. Note: ECB (offshore lender route) can be in any currency including INR — it is defined by the lender\'s residency, not the currency.',
+    type: 'single',
+    options: [
+      { value: 'INR', icon: '₹',  label: 'INR', sub: 'Rupee-denominated — domestic or offshore (INR ECB / FPI)' },
+      { value: 'USD', icon: '💵', label: 'FCY (USD / EUR / JPY)', sub: 'Foreign currency — ECB route; domestic investors not applicable' },
+    ]
+  },
+  {
+    id: 'end_use',
+    title: 'End Use',
+    question: 'What is the primary end use / use of proceeds?',
+    hint: 'End use is the single biggest driver of permitted instrument types and eligible investors.',
+    type: 'single',
+    options: [
+      { value: 'working_capital', icon: '⚙️',  label: 'Working Capital / Current Assets', sub: 'Operating expenses, short-term needs' },
+      { value: 'capex',           icon: '🏗️',  label: 'Capex',                            sub: 'Capital expenditure, project finance' },
+      { value: 'refinancing',     icon: '🔄',  label: 'Refinancing',                      sub: 'Refinance existing debt obligations' },
+      { value: 'acquisition',     icon: '🤝',  label: 'Acquisition of Shares',            sub: 'Acquiring equity stake in a company' },
+      { value: 'dividend_recap',  icon: '💸',  label: 'Dividend Recap / Distributions',  sub: 'Repatriation of funds to sponsor' },
+      { value: 'land',            icon: '🏡',  label: 'Land / Real Estate',               sub: 'Purchase of land, real estate activity' },
+      { value: 'gcp',             icon: '📋',  label: 'General Corporate Purpose',        sub: 'Fungible / multi-purpose use' },
+    ]
+  },
+];
+
+const CONDITIONAL_STEPS = [
+  // Acquisition sub-questions
+  {
+    id: 'acq_target_location',
+    title: 'Target Location',
+    condition: a => a.end_use === 'acquisition',
+    question: 'Where is the acquisition target incorporated?',
+    hint: 'Onshore (Indian) target acquisition is non-bankable. Offshore acquisition may be possible via ECB / ODI route.',
+    type: 'single',
+    options: [
+      { value: 'onshore',  icon: '🇮🇳', label: 'Onshore — Indian company',  sub: 'Target incorporated in India' },
+      { value: 'offshore', icon: '🌍', label: 'Offshore — foreign company', sub: 'Target incorporated outside India' },
+    ]
+  },
+  {
+    id: 'acq_holdco',
+    title: 'HoldCo Structure',
+    condition: a => a.end_use === 'acquisition' && a.entity_ownership === 'FOCC',
+    question: 'Is there an Indian HoldCo that would issue the instrument?',
+    hint: 'FOCC onshore INR NCDs require an Indian HoldCo to exist as the issuing entity, and the operating companies should have limited / no existing debt.',
+    type: 'single',
+    options: [
+      { value: 'yes_clean',     icon: '✅', label: 'Yes — HoldCo exists, OpCos have limited / no debt', sub: 'Clean structure for FOCC NCD issuance' },
+      { value: 'yes_opco_debt', icon: '⚠️', label: 'Yes — but OpCos carry significant existing debt',  sub: 'Merger with HoldCo will be complex' },
+      { value: 'no',            icon: '❌', label: 'No Indian HoldCo exists',                          sub: 'Likely offshore loan route needed' },
+    ]
+  },
+  {
+    id: 'acq_size',
+    title: 'Acquisition Size',
+    condition: a => a.end_use === 'acquisition',
+    question: 'How large is the debt ask relative to the equity cheque?',
+    hint: 'HoldCo financing for acquisition of shares should not exceed 1/3rd of the equity cheque as a practical guideline.',
+    type: 'single',
+    options: [
+      { value: 'lt_third',  icon: '✅', label: '< 1/3 of equity cheque', sub: 'Within standard guidelines' },
+      { value: 'gt_third',  icon: '⚠️', label: '> 1/3 of equity cheque', sub: 'Above typical HoldCo debt threshold' },
+      { value: 'not_sure',  icon: '❓', label: 'Not yet determined',      sub: '' },
+    ]
+  },
+  // Dividend recap sub-question
+  {
+    id: 'recap_sponsor_type',
+    title: 'Sponsor Type',
+    condition: a => a.end_use === 'dividend_recap',
+    question: 'Where is the ultimate sponsor / beneficiary of the recap?',
+    hint: 'Share pledge feasibility depends on whether funds are entering India or repatriating offshore.',
+    type: 'single',
+    options: [
+      { value: 'offshore_sponsor', icon: '🌍', label: 'Offshore sponsor — funds repatriate out of India', sub: 'Issuer share pledge permitted' },
+      { value: 'onshore_sponsor',  icon: '🇮🇳', label: 'Onshore sponsor — funds stay in India',            sub: 'Structuring considerations apply' },
+    ]
+  },
+  // Land / Real Estate sub-questions
+  {
+    id: 'land_public_ltd',
+    title: 'Company Type',
+    condition: a => a.end_use === 'land',
+    question: 'Is the issuing entity a Public Limited company?',
+    hint: 'Insurance companies can invest in Listed NCDs by FOCC borrowers for land acquisition only if issuer is a Public Limited company.',
+    type: 'single',
+    options: [
+      { value: 'yes', icon: '🏛️', label: 'Yes — Public Limited company', sub: '' },
+      { value: 'no',  icon: '🏢', label: 'No — Private Limited company', sub: '' },
+    ]
+  },
+  {
+    id: 'land_uop_language',
+    title: 'UOP Drafting',
+    condition: a => a.end_use === 'land',
+    question: 'How is the use of proceeds intended to be drafted?',
+    hint: 'Insurance companies investing in NCDs by IOCC borrowers for land are permissible only if UOP is NOT explicitly called out as land acquisition.',
+    type: 'single',
+    options: [
+      { value: 'explicit_land',  icon: '🏡', label: 'Explicitly as land / real estate acquisition', sub: 'Direct language in docs' },
+      { value: 'gcp_wrapped',    icon: '📋', label: 'Wrapped as GCP / general capex',               sub: 'Broad language, land is incidental' },
+      { value: 'not_decided',    icon: '❓', label: 'Not yet decided',                              sub: '' },
+    ]
+  },
+];
+
+// These steps come after conditional ones
+const TAIL_STEPS = [
+  {
+    id: 'investors',
+    title: 'Investors',
+    question: 'Who are the target investors?',
+    hint: 'Select all that apply. Investor type significantly impacts permitted instrument format and required terms.',
+    type: 'multi',
+    options: [
+      { value: 'banks',     icon: '🏦', label: 'Domestic Banks',           sub: 'Scheduled commercial banks' },
+      { value: 'mf',        icon: '📊', label: 'Mutual Funds',             sub: 'Domestic AMCs / schemes' },
+      { value: 'insurance', icon: '🛡️', label: 'Insurance Cos',           sub: 'Life & general insurance' },
+      { value: 'nbfc',      icon: '🏗️', label: 'NBFCs',                   sub: 'Non-banking finance companies' },
+      { value: 'fpi',       icon: '🌏', label: 'Offshore — FPI License',  sub: 'Foreign portfolio investors via listed INR NCD' },
+      { value: 'ecb',       icon: '🌐', label: 'Offshore — ECB Route',    sub: 'Foreign lenders via External Commercial Borrowing' },
+    ]
+  },
+  {
+    id: 'coupon_type',
+    title: 'Coupon',
+    question: 'What is the coupon / interest structure?',
+    hint: 'Coupon type affects Mutual Fund eligibility for unlisted instruments and FPI benchmark linkage.',
+    type: 'single',
+    options: [
+      { value: 'fixed_annual',    icon: '📅', label: 'Fixed — Annual',    sub: '' },
+      { value: 'fixed_monthly',   icon: '📅', label: 'Fixed — Monthly',   sub: 'Required for MFs in unlisted format' },
+      { value: 'floating',        icon: '📈', label: 'Floating rate',      sub: 'Offshore FPI: MIFOR benchmark (not NDS) for INR instruments' },
+      { value: 'zero_discount',   icon: '💯', label: 'Zero coupon / Discount', sub: 'No periodic coupon payments' },
+    ]
+  },
+  {
+    id: 'security_type',
+    title: 'Security',
+    question: 'What security / collateral will back the instrument?',
+    hint: 'Select all that apply. Affects minimum security cover and enforcement options. Must be secured for <1yr NCDs.',
+    type: 'multi',
+    options: [
+      { value: 'share_pledge_only', icon: '📑', label: 'Share Pledge',      sub: '4x cover required for MFs & NBFCs' },
+      { value: 'tangible_assets',   icon: '🏭', label: 'Tangible Assets',   sub: 'Plant, property, equipment etc.' },
+      { value: 'cashflow_escrow',   icon: '💰', label: 'Cashflow / Escrow', sub: 'Revenue or DSRA account' },
+      { value: 'unsecured',         icon: '📃', label: 'Unsecured',         sub: 'No specific security package' },
+    ]
+  },
+  {
+    id: 'tenor',
+    title: 'Tenor',
+    question: 'What is the proposed tenor of the facility?',
+    hint: 'Tenor drives regulatory eligibility: FPI min 1 year; NCDs ≤1 year face special rules; ECBs have 3-year MAMP (Feb\'26 regime).',
+    type: 'single',
+    options: [
+      { value: 'lt_90d', icon: '⚡', label: '< 90 days',       sub: 'Below minimum NCD tenor — not permitted' },
+      { value: '90d_1y', icon: '📅', label: '90 days – 1 year', sub: 'Short-term NCD with special restrictions' },
+      { value: '1y_3y',  icon: '📆', label: '1 – 3 years',     sub: 'Standard medium-term' },
+      { value: 'gt_3y',  icon: '🗓️', label: '> 3 years',      sub: 'Long-term; meets ECB MAMP' },
+    ]
+  },
+  {
+    id: 'rating',
+    title: 'Rating',
+    question: 'What is the expected credit rating of the instrument?',
+    hint: 'Rating determines MF appetite, listing requirements, and minimum rating thresholds.',
+    type: 'single',
+    options: [
+      { value: 'aaa',      icon: '⭐', label: 'AAA',           sub: 'Highest grade' },
+      { value: 'aa_plus',  icon: '⭐', label: 'AA+ / AA',      sub: 'Very high grade' },
+      { value: 'aa_minus', icon: '🌟', label: 'AA−',           sub: 'Threshold for large MF participation' },
+      { value: 'a_range',  icon: '✨', label: 'A+ / A / A−',  sub: 'Upper medium grade; some MF restriction' },
+      { value: 'sub_a',    icon: '⚠️', label: 'BBB or below', sub: 'Lower grade; very limited MF participation' },
+      { value: 'unrated',  icon: '❓', label: 'Unrated',       sub: 'No credit rating' },
+    ]
+  },
+];
+
+// ── Build dynamic step list ────────────────────────────────────────────────────
+function buildStepList(answers) {
+  const steps = [...BASE_STEPS];
+  const endUseIdx = steps.findIndex(s => s.id === 'end_use');
+  // Insert applicable conditional steps after end_use
+  const conditionals = CONDITIONAL_STEPS.filter(s => s.condition(answers));
+  steps.splice(endUseIdx + 1, 0, ...conditionals);
+  TAIL_STEPS.forEach(ts => steps.push(ts));
+  return steps;
+}
+
+// ── Validation hints shown inline ─────────────────────────────────────────────
+function getInlineAlerts(stepId, answers) {
+  const v = answers[stepId];
+  if (!v) return [];
+  const msgs = [];
+  if (stepId === 'entity_listed' && v === 'listed')
+    msgs.push({ type: 'info', text: 'Listed equity alone does NOT compel listed-NCD issuance — the Reg 62A obligation hinges on outstanding listed DEBT (next question). Listed NCD format is nonetheless standard practice for listed issuers.' });
+  if (stepId === 'entity_listed_debt' && v === 'yes')
+    msgs.push({ type: 'warn', text: 'Outstanding listed debt = treated as a "listed entity" — can only issue Listed NCDs going forward, even if equity is unlisted.' });
+  if (stepId === 'entity_listed_debt' && v === 'no')
+    msgs.push({ type: 'ok', text: 'No outstanding listed debt — Reg 62A does not bite, so unlisted NCD format is regulatorily available (subject to FOCC status, end use and investor type).' });
+  if (stepId === 'entity_ownership' && v === 'FOCC')
+    msgs.push({ type: 'warn', text: 'FOCC: INR debt must be in Listed NCD format. Loans are typically not the right structure for INR.' });
+  if (stepId === 'end_use' && v === 'acquisition')
+    msgs.push({ type: 'error', text: 'Acquisition of Shares is NOT bank-financeable. Banks cannot lend for this end use.' });
+  if (stepId === 'end_use' && v === 'dividend_recap')
+    msgs.push({ type: 'error', text: 'Dividend Recap / Distributions is non-bankable. Must be structured as NCDs.' });
+  if (stepId === 'end_use' && v === 'land')
+    msgs.push({ type: 'info', text: 'Real Estate: NCDs allow UOP structuring that loans cannot — useful for differentiating from bank lending.' });
+  if (stepId === 'tenor' && v === 'lt_90d')
+    msgs.push({ type: 'error', text: 'Tenor < 90 days: NOT permitted for INR NCDs. Minimum NCD tenor is 90 days.' });
+  if (stepId === 'acq_holdco' && v === 'no')
+    msgs.push({ type: 'error', text: 'No Indian HoldCo: FOCC onshore INR NCD route is not available. Consider offshore loan.' });
+  if (stepId === 'acq_size' && v === 'gt_third')
+    msgs.push({ type: 'warn', text: 'Debt > 1/3 of equity cheque: above the typical HoldCo acquisition financing threshold.' });
+  if (stepId === 'coupon_type' && v === 'floating')
+    msgs.push({ type: 'info', text: 'For INR floating NCDs with offshore FPI licensee investors, benchmark must be MIFOR — NDS linkage is not permitted regulatorily.' });
+  return msgs;
+}
+
+// ── Roam-enhanced insights for output ─────────────────────────────────────────
+
+// ── Disabled options per step ─────────────────────────────────────────────────
+// Returns {optionValue: 'reason string'} for options that should be greyed out.
+function computeDisabledOptions(stepId, answers) {
+  const a = answers;
+  const d = {};
+
+  // ── INVESTORS step ──────────────────────────────────────────────────────────
+  if (stepId === 'investors') {
+    const endUse = a.end_use;
+    const isFOCC = a.entity_ownership === 'FOCC';
+
+    // FCY instrument — domestic investors cannot subscribe; FPI (INR NCD route) also inapplicable
+    if (a.currency === 'USD') {
+      const fcyMsg = 'Domestic investors cannot participate in foreign-currency-denominated instruments';
+      d.banks     = fcyMsg;
+      d.nbfc      = fcyMsg;
+      d.mf        = fcyMsg;
+      d.insurance = fcyMsg;
+      d.fpi       = 'FPI route is for INR-denominated listed NCDs — does not apply to FCY instruments. Select "Offshore — ECB Route" for foreign currency lending.';
+      // ecb: NOT disabled — ECB offshore is the correct investor type for FCY
+    }
+    // Note: ECB route is NOT disabled for INR currency — INR-denominated ECB from offshore lenders
+    // is valid under RBI ECB framework (Feb'26). ECB is defined by lender residency, not currency.
+
+    // Acquisition of Shares
+    if (endUse === 'acquisition') {
+      if (isFOCC) {
+        // FOCC: banks still prohibited; only FPIs (listed NCD) or ECB route eligible
+        d.banks     = 'Non-bankable for FOCC — RBI prohibits banks from lending to an FOCC for acquisition of shares. Only FPI (listed NCD) or offshore ECB route available.';
+        d.nbfc      = 'Bank-owned NBFCs follow the same restriction as banks for FOCC acquisition financing';
+        d.mf        = 'Mutual funds cannot subscribe to NCDs where end use is acquisition of shares in a FOCC structure';
+        d.insurance = 'IRDAI norms do not permit insurance companies to fund acquisition of shares via FOCC debt instruments';
+      } else {
+        // IOCC: as of 2026, Indian banks CAN lend for acquisition of shares by an IOCC (with guardrails)
+        // Banks are now ENABLED for IOCC — no disable. NBFCs likely follow.
+        // MFs and Insurance remain unrestricted for IOCC acquisition
+      }
+    }
+
+    // Dividend Recap — non-bankable; insurance and (for FOCC) FPIs blocked
+    if (endUse === 'dividend_recap') {
+      d.banks     = 'Non-bankable end use — banks cannot lend for dividend recapitalisation or shareholder distributions';
+      d.insurance = 'Insurance companies cannot invest in instruments whose proceeds fund dividend distributions to shareholders';
+      if (isFOCC) {
+        // FOCC recap must be subscribed by non-bank domestic lenders (MFs / NBFCs)
+        d.fpi = 'FOCC dividend recap NCDs must be subscribed by non-bank domestic lenders (MFs / NBFCs) — FPIs are not eligible for this specific structure';
+      }
+      // NBFCs are non-bank domestic lenders → eligible; leave enabled
+    }
+
+    // Land / Real Estate — banks generally restricted from real-estate-specific NCD structures;
+    // insurance has specific carve-outs handled in investorConstraints output, so no blanket disable
+    // (nothing to add here unless we have a clearer rule)
+  }
+
+  // ── SECURITY step ──────────────────────────────────────────────────────────
+  if (stepId === 'security_type') {
+    // Unsecured: not permitted for NCDs with tenor < 1 year
+    // (Tenor step comes after security, so check if we're in short-tenor territory based on context)
+    // We can't disable upfront without tenor, but we do disable if tenor is already answered
+    if (a.tenor === 'lt_90d' || a.tenor === '90d_1y') {
+      d.unsecured = 'NCDs with tenor ≤ 1 year must be secured — unsecured issuance is not permitted under SEBI regulations for this tenor';
+    }
+  }
+
+  return d;
+}
+
+// ── Core rules engine ─────────────────────────────────────────────────────────
+function computeTerms(answers) {
+  const a = answers;
+  const isListed      = a.entity_listed_debt === 'yes';   // Reg 62A trigger: outstanding listed DEBT only
+  const isEquityListed = a.entity_listed === 'listed';     // listed equity alone = market preference, not a bar
+  const isFOCC    = a.entity_ownership === 'FOCC';
+  const isINR     = a.currency === 'INR';
+  const endUse    = a.end_use;
+  const investors = a.investors || [];
+  const hasFPI      = investors.includes('fpi');
+  const hasECB      = investors.includes('ecb');
+  const hasBanks    = investors.includes('banks');
+  const hasMF       = investors.includes('mf');
+  const hasInsurance = investors.includes('insurance');
+  const hasNBFC     = investors.includes('nbfc');
+  const security  = a.security_type || [];
+  const hasSharePledge  = security.includes('share_pledge_only');
+  const hasTangible     = security.includes('tangible_assets');
+  const isUnsecured     = security.includes('unsecured') && security.length === 1;
+  const tenor     = a.tenor;
+  const rating    = a.rating;
+  const coupon    = a.coupon_type;
+  const result = {
+    permittedFormats: [],
+    blockedFormats: [],
+    mandatoryTerms: [],
+    warnings: [],
+    investorConstraints: [],
+    notes: [],
+    roamNotes: [],
+  };
+
+  // ── ECB track — fires for FCY instruments OR when ECB offshore investor is selected (INR ECB) ──
+  const isFCY    = !isINR;
+  const isECBDeal = isFCY || hasECB;
+
+  if (isECBDeal) {
+    if (isFCY) {
+      result.permittedFormats.push('ECB — FCY (USD / EUR / JPY)');
+      result.blockedFormats.push('Onshore INR instrument — domestic investors cannot subscribe to FCY instruments');
+    } else {
+      result.permittedFormats.push('ECB — INR-denominated (offshore lender)');
+      result.notes.push({ color: 'blue', text: 'INR-denominated ECB: offshore lender extends INR-denominated debt under RBI ECB framework (Feb\'26). Same MAMP (3yr) and borrowing limits apply. ECB is defined by lender residency, not instrument currency.' });
+    }
+    result.mandatoryTerms.push({ key: 'ECB Route', val: 'FEM (Borrowing and Lending) (First Amendment) Regulations, 2026 — notified & effective 16 Feb 2026 (regulation-level framework replacing the old Master Direction regime)', type: 'info' });
+    result.mandatoryTerms.push({ key: 'Eligible Borrowers', val: 'Any person resident in India (other than an individual) established/registered under a Central or State Act — LLPs included; REITs/InvITs EXCLUDED; statutory bodies likely in (edge-case ambiguity flagged by counsel)', type: 'info' });
+    result.mandatoryTerms.push({ key: 'Eligible Lenders', val: 'Any person resident outside India; branches of RBI-regulated entities; IFSC/GIFT City institutions. FATF/IOSCO lender-jurisdiction conditions dropped', type: 'info' });
+    result.mandatoryTerms.push({ key: 'MAMP', val: 'Uniform 3-year Minimum Average Maturity Period across end-uses; manufacturing carve-out — 1–3 yr MAMP permitted up to USD 150mn outstanding', type: 'info' });
+    result.mandatoryTerms.push({ key: 'Borrowing Limit (auto route)', val: 'Higher of USD 1bn outstanding ECB OR total borrowings (external + domestic) up to 300% of net worth — the 300% leg counts TOTAL borrowings, not just ECB; no limit for regulated financial sector borrowers', type: 'info' });
+    result.mandatoryTerms.push({ key: 'All-in Cost', val: 'No ceiling — pricing to be \'in line with market conditions\'', type: 'ok' });
+    result.mandatoryTerms.push({ key: 'Security', val: 'Security regime liberalised; third-party security understood to be permitted — VERIFY explicit permission in the final regulation text before relying on it', type: 'warn' });
+    result.mandatoryTerms.push({ key: 'Currency', val: 'INR and FCY ECBs both valid, with two-way currency conversion permitted — ECB defined by lender residency, not instrument currency', type: 'info' });
+    if (endUse === 'acquisition') {
+      if (isFOCC) {
+        result.notes.push({ color: 'green', text: 'Feb\'26 ECB regulations: ECBs now permitted for FOCC control acquisitions and holding company structures for on-lending. Key advantage over FPI bond route: (i) NIL WHT if lent via GIFT City, (ii) loan format avoids listed bond compliance burden.' });
+      } else {
+        result.notes.push({ color: 'green', text: 'Feb\'26 ECB: IOCC acquisition financing via ECB now open. Both domestic bank loan and ECB routes available. Indian banks observing ECB guardrails — foreign banks have no such restrictions.' });
+      }
+    }
+    if (endUse === 'dividend_recap') {
+      result.warnings.push({ color: 'amber', text: 'Dividend recap via ECB: end use must be carefully drafted — RBI scrutiny on outbound remittances is high. Ensure cashflows clearly support legitimate business purpose.' });
+    }
+    if (a.acq_target_location === 'offshore') {
+      result.notes.push({ color: 'green', text: 'Outbound M&A (Indian entity acquiring offshore target): permitted under ODI regulations via ECB route.' });
+    }
+    result.notes.push({ color: 'blue', text: 'WHT consideration: INR private credit at 13–15% carries ~150–200 bps WHT drag. ECB via GIFT City reduces WHT to NIL — confirmed by CBDT Notification S.O. 3743(E) (10 Jul 2026, retrospectively effective 1 Apr 2026), BUT only for years in which the IFSC lender is claiming its s.147 (ex-80LA) tax-holiday deduction, and subject to an annual Form 1(N) declaration — confirm the lender\'s status in diligence.' });
+    result.notes.push({ color: 'blue', text: 'Market shift: private credit previously ~90% INR bond route. Post Feb\'26, expect 50/50 INR bond vs ECB split. Institutions with flexibility across both routes hold a structural edge.' });
+    kb.query(['ecb']).forEach(b => result.roamNotes.push(b.text));
+    if (isFCY) return result;  // FCY instrument — no INR track logic needed
+  }
+
+  // ── INR track ──
+  const mustBeListed = isListed || isFOCC || hasFPI;
+  // Loan permitted if: not FOCC, and not dividend recap, and not FOCC-acquisition
+  // IOCC acquisition via bank loan IS now permitted (2026 change)
+  const isDivRecap = endUse === 'dividend_recap';
+  const isFOCCAcq  = endUse === 'acquisition' && isFOCC;
+  const canLoan    = !isFOCC && !isDivRecap;
+
+  if (canLoan) result.permittedFormats.push('Loan');
+  result.permittedFormats.push('Listed NCD');
+  if (!mustBeListed) result.permittedFormats.push('Unlisted NCD');
+
+  if (!canLoan) {
+    if (isDivRecap) result.blockedFormats.push('Loan — Dividend Recap is non-bankable end use');
+    else if (isFOCCAcq) result.blockedFormats.push('Loan — FOCC acquisition cannot be funded by domestic banks onshore');
+    else if (isFOCC) result.blockedFormats.push('Loan — FOCC INR debt must be in Listed NCD format');
+  }
+  if (mustBeListed) result.blockedFormats.push('Unlisted NCD');
+
+  // ── Listing ──
+  if (isListed) result.mandatoryTerms.push({ key: 'Listing', val: 'MANDATORY — Reg 62A LODR: entity with outstanding listed debt must list all subsequent NCD issuances (SEBI reaffirmed broad application, Informal Guidance Jul\'26)', type: 'block' });
+  else if (isFOCC) result.mandatoryTerms.push({ key: 'Listing', val: 'MANDATORY — FOCC cannot issue unlisted INR debt instruments', type: 'block' });
+  else if (hasFPI) result.mandatoryTerms.push({ key: 'Listing', val: 'MANDATORY — FPIs can only subscribe to Listed NCDs', type: 'block' });
+  else if (isEquityListed) result.mandatoryTerms.push({ key: 'Listing', val: 'Not compelled by regulation — listed equity alone does not trigger Reg 62A (which hinges on listed DEBT). Listed NCD format is still standard market practice for listed issuers', type: 'ok' });
+  else result.mandatoryTerms.push({ key: 'Listing', val: 'Recommended Listed NCD; Unlisted permitted for domestic-only deals', type: 'ok' });
+
+  // ── Short-tenor NCD rules ──
+  if (tenor === 'lt_90d') {
+    result.warnings.push({ color: 'red', text: 'Tenor < 90 days: NOT permitted for INR NCDs. Minimum tenor is 90 days.' });
+  }
+  if (tenor === '90d_1y') {
+    result.mandatoryTerms.push({ key: 'Min Rating (<1Y NCD)', val: 'A3 — mandatory minimum for NCDs ≤1 year', type: 'warn' });
+    result.mandatoryTerms.push({ key: 'Call / Put Options', val: 'NOT permitted during tenor for <1Y NCDs', type: 'block' });
+    result.mandatoryTerms.push({ key: 'Buyback', val: 'Permitted subject to minimum tenor; must be on identical terms to all investors', type: 'ok' });
+    result.mandatoryTerms.push({ key: 'Security', val: 'Must be secured', type: 'warn' });
+    result.mandatoryTerms.push({ key: 'End Use', val: 'Ordinarily current assets / opex. Any other use requires explicit disclosure', type: 'warn' });
+  }
+
+  // ── Coupon ──
+  if (hasMF && coupon === 'floating') {
+    result.warnings.push({ color: 'amber', text: 'Unlisted NCDs for MFs require fixed coupon (monthly preferred). Floating rate unlisted NCDs may not qualify for MF participation.' });
+  }
+  if (hasFPI && coupon === 'floating') {
+    result.notes.push({ color: 'blue', text: 'INR floating rate NCDs for offshore FPI licensees: cannot link to NDS regulatorily. Closest permitted onshore benchmark is MIFOR.' });
+  }
+
+  // ── Security cover ──
+  if (hasSharePledge && !hasTangible) {
+    if (hasMF) result.investorConstraints.push({ investor: 'Mutual Funds', text: 'Require minimum 4x security cover when security is shares only.', type: 'warn' });
+    if (hasNBFC) result.investorConstraints.push({ investor: 'NBFCs', text: 'Require minimum 4x security cover when security is shares only.', type: 'warn' });
+    if (endUse === 'acquisition') {
+      result.warnings.push({ color: 'red', text: 'Acquisition financing: issuer share pledge CANNOT be taken — funds will enter India to enable Acquisition of Shares.' });
+    }
+    if (endUse === 'dividend_recap') {
+      result.notes.push({ color: 'green', text: 'Dividend Recap: issuer share pledge IS permissible — funds repatriate directly to offshore sponsor without entering India.' });
+    }
+    if (isFOCC) {
+      result.warnings.push({ color: 'amber', text: 'Share pledge over issuer shares held by foreign shareholders (entities or individuals): lenders CANNOT take this pledge unless the issuer is a Private Limited company. RBI approval required for pledge over shares held by non-Indian entities/individuals in Indian companies.' });
+    }
+    if (endUse === 'acquisition') {
+      const tgt = a.acq_target_type;
+      if (tgt === 'public_ltd') {
+        result.warnings.push({ color: 'red', text: 'Share pledge over Target company cannot be taken if the Target is a Public Limited company.' });
+      }
+    }
+  }
+  if (isUnsecured && (tenor === '90d_1y' || tenor === 'lt_90d')) {
+    result.warnings.push({ color: 'red', text: 'Unsecured NCDs with tenor <1 year: NOT permitted. NCDs ≤1 year must be secured.' });
+  }
+
+  // ── MF unlisted NCD eligibility ──
+  if (hasMF && result.permittedFormats.includes('Unlisted NCD')) {
+    const mfOk = coupon === 'fixed_monthly' && !isUnsecured && rating !== 'unrated';
+    const hasCreditEnh = (a.security_type || []).includes('credit_enhancement');
+    if (hasCreditEnh) {
+      result.investorConstraints.push({ investor: 'Mutual Funds (Unlisted NCD)', text: 'Credit-enhanced instruments are NOT eligible for MF participation in unlisted format — instrument must not be credit enhanced.', type: 'error' });
+    } else if (!mfOk) {
+      result.investorConstraints.push({ investor: 'Mutual Funds (Unlisted NCD)', text: 'Strict eligibility for unlisted format: (i) monthly coupon, (ii) must be rated, (iii) not credit enhanced, (iv) 4x cover if share pledge only. Current parameters may not qualify — verify.', type: 'warn' });
+    } else {
+      result.investorConstraints.push({ investor: 'Mutual Funds (Unlisted NCD)', text: 'Parameters appear to satisfy unlisted NCD eligibility — confirm credit enhancement status with fund compliance.', type: 'info' });
+    }
+    result.investorConstraints.push({ investor: 'Mutual Funds', text: 'MFs need to explain to regulators why any available put/call structure was not exercised.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Mutual Funds (Regulatory Basis)', text: 'SEBI Mutual Funds Regulations, 2026 (Jan\'26) replaced the 1996 regs — hard investment caps moved to a circular-based prudential-limit framework, and unlisted NCD investment is now \'in the manner specified by SEBI\'. The eligibility conditions above carry through from the Oct\'19 circular regime, but re-confirm the current master circular with fund compliance.', type: 'info' });
+  }
+  // CIC issuer + group guarantee
+  if ((a.security_type || []).includes('credit_enhancement') && isFOCC) {
+    result.warnings.push({ color: 'amber', text: 'CIC / holding company as issuer: if the issuer is designated as a CIC, it will need RBI approval to extend a guarantee for group company debt. Falls within NBFC bucket for MF investment limits.' });
+  }
+
+  // ── Rating ──
+  if ((rating === 'sub_a' || rating === 'unrated') && hasMF) {
+    result.warnings.push({ color: 'amber', text: 'Sub-AA− / Unrated NCDs: MFs can subscribe only in very small sizes, and instrument MUST be Listed.' });
+  }
+
+  // ── FPI constraints ──
+  if (hasFPI && (tenor === 'lt_90d' || tenor === '90d_1y')) {
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'Cannot subscribe to NCDs with tenor < 1 year. Minimum FPI tenor is 1 year.', type: 'error' });
+  }
+  if (hasFPI) {
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'Can only subscribe to Listed NCDs. Minimum tenor: 1 year.', type: 'info' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'Cannot do partly paid NCDs.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'No put/call options permitted before 1 year. Only mandatory prepayment events allowed in Year 1 — counsel will push back if a known/likely trigger is structured to fructify in Year 1.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'FPI entity cannot create encumbrance over shares of its investments as security to lenders under FEMA Regulations — any change of control would contravene regulations.', type: 'warn' });
+    if (endUse === 'acquisition') {
+      result.investorConstraints.push({ investor: 'Offshore — FPI License (Share Pledge)', text: 'CANNOT take issuer share pledge — funds will enter India to enable the acquisition. Pledge of shares held by the FPI over investee company also restricted under FEMA.', type: 'error' });
+    }
+    if (endUse === 'dividend_recap') {
+      result.investorConstraints.push({ investor: 'Offshore — FPI License (Share Pledge)', text: 'CAN take issuer share pledge — funds will NOT enter India and go directly to offshore sponsor. Dividend Recap does not trigger the FEMA encumbrance restriction.', type: 'ok' });
+    }
+    result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'FPIs cannot give hard commitment letters with no-outs for bonds — a firm commitment to buy on a specific date is treated as a forward rate contract, which is prohibited.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI (Route)', text: 'VRR DISCONTINUED w.e.f. 1 Apr 2026 (RBI A.P. (DIR Series) Circular No. 21, 6 Feb 2026) — all FPI corporate debt investment now flows through the General Route; legacy VRR books migrated automatically (exit permitted after minimum retention). Short-term (30% <1yr bucket) and FPI concentration limits were already deleted in May 2025 (RBI/2025-26/35).', type: 'info' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI (Concentration)', text: 'Single-FPI cap of 50% of an issue: VERIFY current status post-VRR merger against the RBI Master Direction on non-resident investment in debt instruments before relying on it in structuring.', type: 'warn' });
+  }
+
+  // ── Domestic Banks ──
+  if (hasBanks && endUse === 'dividend_recap') {
+    result.investorConstraints.push({ investor: 'Domestic Banks', text: 'Dividend Recap / Distributions is non-bankable — banks cannot fund shareholder distributions.', type: 'error' });
+  }
+  if (hasBanks && endUse === 'acquisition' && isFOCC) {
+    result.investorConstraints.push({ investor: 'Domestic Banks', text: 'FOCC acquisition: non-bankable for domestic banks — RBI prohibits onshore bank lending for this purpose.', type: 'error' });
+  }
+  if (hasBanks && endUse === 'acquisition' && !isFOCC) {
+    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition)', text: 'RBI (Commercial Banks – Credit Facilities) Amendment Directions, 2026 (issued 13 Feb 2026, effective 1 Apr 2026): banks may lend for acquisition of shares by an IOCC. Final guardrails: (i) acquirer net worth ≥ ₹500 Cr + net profit in each of 3 preceding FYs, (ii) acquirer must be a non-financial company (or non-financial subsidiary / step-down SPV) — CIC exclusion to be verified in direction text, (iii) BBB-/investment-grade pre-disbursement rating required for UNLISTED acquirers, (iv) independent valuation — 1 valuer for listed targets, lower of 2 valuers for unlisted targets.', type: 'ok' });
+    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition — quantum)', text: 'Bank financing capped at 75% of acquisition value (min 25% acquirer contribution); post-acquisition consolidated D/E ≤ 3:1; acquisition must confer control within 12 months; instruments limited to equity/CCDs; incremental-stake financing only at 26/51/75/90% threshold crossings; per-bank cap 20% of eligible capital base (aggregate CME ceiling 40%).', type: 'warn' });
+  }
+
+  // ── End-use specific ──
+  if (endUse === 'acquisition') {
+    result.mandatoryTerms.push({ key: 'Instrument', val: 'NCDs only — non-bankable end use', type: 'block' });
+    if (isFOCC) {
+      result.mandatoryTerms.push({ key: 'FOCC INR Format', val: 'Must be LISTED NCDs (rated) — FOCC debt needs to be listed per regulations. Only FPI investors eligible for this structure.', type: 'block' });
+      const h = a.acq_holdco;
+      if (h === 'yes_clean') result.notes.push({ color: 'green', text: 'HoldCo exists with limited OpCo debt — FOCC onshore NCD issuance feasible. FPI the only eligible INR investor.' });
+      if (h === 'yes_opco_debt') result.notes.push({ color: 'amber', text: 'OpCos have existing senior debt — HoldCo/OpCo merger (prerequisite for FOCC NCD) is complex. Senior lenders unlikely to allow holdco debt going pari passu.' });
+      if (h === 'no') result.notes.push({ color: 'red', text: 'No Indian HoldCo — FOCC onshore INR NCD route not available. Options: (i) create an Indian HoldCo for NCD issuance, or (ii) use offshore ECB route (now permitted for control acquisitions under Feb\'26 regulations).' });
+      result.notes.push({ color: 'blue', text: 'FOCC acquisition — ECB route increasingly viable post Feb\'26: Foreign banks can lend via ECB without the guardrails that Indian bank offshore branches face. Key benefits vs FPI bonds: NIL WHT via GIFT City, loan format avoids listed bond compliances.' });
+    } else {
+      result.mandatoryTerms.push({ key: 'IOCC Format', val: 'Bank loan, Listed NCD, or Unlisted NCD — all routes available (bank route per Feb\'26 Credit Facilities Amendment Directions, effective 1 Apr 2026)', type: 'ok' });
+      if (hasBanks) result.notes.push({ color: 'green', text: 'Since 1 Apr 2026 Indian banks CAN lend for acquisition of shares by an IOCC (RBI Credit Facilities Amendment Directions, 13 Feb 2026; early adoption was allowed). See Domestic Banks constraints for the full guardrail set — note the 75% funding cap and D/E ≤ 3:1 test drive deal sizing.' });
+      if (hasFPI) result.notes.push({ color: 'blue', text: 'FPI route → instrument must be Listed NCD.' });
+      if (hasMF) result.notes.push({ color: 'blue', text: 'Mutual Funds: can do Unlisted NCDs for acquisition, but participation size is restricted vs Listed format.' });
+    }
+    if (a.acq_size === 'gt_third') {
+      result.warnings.push({ color: 'amber', text: 'Debt > 1/3 of equity cheque: above typical HoldCo acquisition financing guideline. Likely to face pushback on quantum.' });
+    }
+  }
+
+  if (endUse === 'dividend_recap') {
+    result.mandatoryTerms.push({ key: 'Instrument', val: 'NCDs only — non-bankable end use', type: 'block' });
+    result.mandatoryTerms.push({ key: 'UOP Drafting', val: 'Must use GCP language — cannot explicitly state "Dividend Recap" or "Distributions"', type: 'warn' });
+    if (isFOCC) {
+      result.mandatoryTerms.push({ key: 'FOCC Recap', val: 'Must be subscribed by non-bank domestic lenders (MFs / NBFCs)', type: 'warn' });
+      result.notes.push({ color: 'green', text: 'FOCC Dividend Recap: NCDs (Listed or Unlisted) subscribed by MFs with GCP-drafted UOP. Share pledge permissible if offshore sponsor.' });
+    }
+  }
+
+  if (endUse === 'land') {
+    const isPubLtd = a.land_public_ltd === 'yes';
+    const isGCP = a.land_uop_language === 'gcp_wrapped';
+    if (hasInsurance && isFOCC) {
+      if (isPubLtd) result.notes.push({ color: 'green', text: 'Insurance companies CAN invest in Listed NCDs by FOCC borrowers for land acquisition — issuer is Public Limited ✓' });
+      else result.warnings.push({ color: 'red', text: 'Insurance companies CANNOT invest in NCDs by FOCC borrowers for land unless issuer is a Public Limited company.' });
+    }
+    if (hasInsurance && !isFOCC) {
+      if (!isGCP) result.warnings.push({ color: 'amber', text: 'IOCC + Insurance for land acquisition: UOP must NOT explicitly state "land acquisition". Use GCP / general capex language.' });
+      else result.notes.push({ color: 'green', text: 'IOCC + Insurance: GCP-wrapped UOP language permits Insurance participation for land acquisition ✓' });
+    }
+    result.notes.push({ color: 'blue', text: 'Real Estate NCDs overcome the UOP restriction that Loans face. Useful to differentiate from bank lenders.' });
+  }
+
+  if (endUse === 'refinancing') {
+    result.notes.push({ color: 'blue', text: 'Refinancing of existing NCDs taken for share acquisition via onshore NCDs: complex — needs careful structuring on UOP and cashflow comingling.' });
+  }
+
+  // ── Listed NCD documentation ──
+  if (result.permittedFormats.includes('Listed NCD')) {
+    result.mandatoryTerms.push({ key: 'Audited Financials', val: '3 years\' audited financials required (unless newly formed entity)', type: 'info' });
+    result.mandatoryTerms.push({ key: 'Financial Staleness', val: 'Latest financials: audited or limited reviewed, ≤6 months from EBP bid date', type: 'info' });
+    result.mandatoryTerms.push({ key: 'EBP Requirement', val: 'IM and disclosure material must be published on EBP. EBP mandatory for private placements ≥ ₹20 Cr (single / shelf / annual aggregate) — threshold cut from ₹50 Cr by SEBI circular dated 16 May 2025; first-time issuers file 3 working days before bidding opens', type: 'info' });
+    result.notes.push({ color: 'blue', text: 'HVDLE threshold (LODR Amendment, gazetted 20 Jan 2026): cumulative listed debt > INR 5,000 Cr triggers HVDLE status (up from INR 1,000 Cr) — enhanced governance applies (secretarial audit, RPT under Reg 23, alignment to equity-listed norms). Status tested on principal outstanding as at the 20 Jan 2026 notification; exit only after staying below INR 5,000 Cr for 3 consecutive FYs.' });
+  }
+
+  // ── Live KB query — pull all relevant blocks from Roam ──
+  const contextTags = getDealContextTags(answers);
+  kb.query(contextTags).forEach(b => result.roamNotes.push(b.text));
+
+  return result;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  const allSteps = buildStepList(state.answers);
+  if (state.step >= allSteps.length) { renderOutput(app, allSteps); return; }
+
+  const cur = allSteps[state.step];
+  const pct = Math.round((state.step / allSteps.length) * 100);
+  const isMulti = cur.type === 'multi';
+  const current = state.answers[cur.id];
+  const hasAnswer = isMulti ? (Array.isArray(current) && current.length > 0) : !!current;
+
+  let html = `
+    ${state.step === 0 ? presetPanelHTML() : ''}
+    <div class="progress-wrap no-print">
+      <div class="progress-label">
+        <span>Step ${state.step + 1} of ${allSteps.length}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="steps no-print">`;
+  allSteps.forEach((s, i) => {
+    let cls = i === state.step ? 'active' : i < state.step ? 'done' : '';
+    html += `<span class="step-chip ${cls}">${s.title}</span>`;
+  });
+  html += `</div><div class="card">
+    <div class="step-number">Step ${state.step + 1} of ${allSteps.length} &nbsp;·&nbsp; ${cur.title}</div>
+    <div class="card-q">${cur.question}</div>
+    <div class="card-hint">${cur.hint}</div>`;
+
+  if (isMulti) html += `<div class="multi-hint">✦ Select all that apply</div>`;
+
+  const cols = cur.options.length <= 2 ? 'cols-1' : '';
+  html += `<div class="options ${cols}">`;
+  const disabledMap = computeDisabledOptions(cur.id, state.answers);
+  cur.options.forEach(opt => {
+    const sel        = isMulti ? (Array.isArray(current) && current.includes(opt.value)) : current === opt.value;
+    const tipText    = disabledMap[opt.value] || '';
+    const isDisabled = !!tipText;
+    html += `<button class="option-btn ${sel ? 'selected' : ''} ${isDisabled ? 'opt-disabled' : ''}"
+               onclick="selectOption('${cur.id}','${opt.value}',${isMulti})">
+      <span class="opt-icon">${opt.icon}</span>
+      <div class="opt-label">${opt.label}</div>
+      ${opt.sub ? `<div class="opt-sub">${opt.sub}</div>` : ''}
+      ${isDisabled ? `<span class="opt-tip">${tipText}</span>` : ''}
+    </button>`;
+  });
+  html += `</div>`;
+
+  if (current) {
+    const alerts = getInlineAlerts(cur.id, state.answers);
+    alerts.forEach(m => {
+      const icons = { warn:'⚠️', error:'🚫', info:'ℹ️', ok:'✅' };
+      html += `<div class="alert ${m.type}">${icons[m.type]||'ℹ️'} ${m.text}</div>`;
+    });
+  }
+
+  html += `<div class="nav no-print">
+    ${state.step > 0 ? `<button class="btn btn-ghost" onclick="prevStep()">← Back</button>` : ''}
+    ${isMulti ? `<button class="btn btn-primary" ${!hasAnswer ? 'disabled' : ''} onclick="nextStep()">
+      ${state.step === allSteps.length - 1 ? '✨ Generate Termsheet' : 'Done →'}
+    </button>` : ''}
+  </div></div>`;
+
+  app.innerHTML = html;
+}
+
+async function renderOutput(app, allSteps) {
+  const terms = computeTerms(state.answers);
+  const a = state.answers;
+
+  const summaryItems = [
+    ['Issuing Entity', `${a.entity_listed === 'listed' ? 'Listed equity' : 'Unlisted equity'} · ${a.entity_listed_debt === 'yes' ? 'Has listed debt' : 'No listed debt'} · ${a.entity_ownership}`],
+    ['Currency', a.currency],
+    ['End Use', a.end_use?.replace(/_/g, ' ')],
+    ['Investors', (a.investors || []).map(v => ({
+        banks: 'Domestic Banks', mf: 'Mutual Funds', insurance: 'Insurance Cos',
+        nbfc: 'NBFCs', fpi: 'Offshore — FPI License', ecb: 'Offshore — ECB Route'
+      }[v] || v)).join(', ')],
+    ['Coupon', a.coupon_type?.replace(/_/g, ' ')],
+    ['Security', (a.security_type || []).map(s => s.replace(/_/g, ' ')).join(', ') || null],
+    ['Tenor', a.tenor?.replace(/_/g, ' ')],
+    ['Rating', a.rating],
+  ].filter(([,v]) => v);
+
+  let html = `
+    <div class="progress-wrap no-print">
+      <div class="progress-label"><span>Complete!</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    </div>
+    <div class="output-card">
+      <div class="output-header">
+        <div>
+          <h2>📋 Required Terms</h2>
+          <p>Based on your deal parameters — ${new Date().toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})}</p>
+        </div>
+        <div class="output-header-actions no-print">
+          <button class="btn btn-ghost" onclick="window.print()" style="font-size:0.82rem;padding:8px 14px;">🖨️ Print / PDF</button>
+        </div>
+      </div>
+      <div class="output-body">
+
+        <div class="term-section">
+          <div class="term-section-title">Deal Summary</div>
+          ${summaryItems.map(([k,v]) => `<div class="term-row"><span class="term-key">${k}</span><span class="term-val">${v}</span></div>`).join('')}
+        </div>
+
+        <div class="term-section">
+          <div class="term-section-title">Permitted Instrument Formats</div>
+          <div class="badge-row">
+            ${terms.permittedFormats.map(f => `<span class="badge badge-green">✓ ${f}</span>`).join('')}
+            ${terms.blockedFormats.map(f => `<span class="badge badge-red">✗ ${f}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="term-section">
+          <div class="term-section-title">Mandatory / Key Terms</div>
+          ${terms.mandatoryTerms.map(t => `<div class="term-row"><span class="term-key">${t.key}</span><span class="term-val ${t.type}">${t.val}</span></div>`).join('')}
+        </div>`;
+
+  if (terms.investorConstraints.length) {
+    html += `<div class="term-section"><div class="term-section-title">Investor-Specific Constraints</div><ul class="flag-list">`;
+    terms.investorConstraints.forEach(c => {
+      const dc = c.type === 'error' ? 'dot-red' : c.type === 'warn' ? 'dot-amber' : 'dot-blue';
+      html += `<li><span class="dot ${dc}"></span><span><strong>${c.investor}:</strong> ${c.text}</span></li>`;
+    });
+    html += `</ul></div>`;
+  }
+
+  if (terms.warnings.length) {
+    html += `<div class="term-section"><div class="term-section-title">Regulatory Warnings</div><ul class="flag-list">`;
+    terms.warnings.forEach(w => {
+      const dc = w.color === 'red' ? 'dot-red' : w.color === 'amber' ? 'dot-amber' : 'dot-green';
+      html += `<li><span class="dot ${dc}"></span><span>${w.text}</span></li>`;
+    });
+    html += `</ul></div>`;
+  }
+
+  if (terms.notes.length) {
+    html += `<div class="term-section"><div class="term-section-title">Structuring Notes</div><ul class="flag-list">`;
+    terms.notes.forEach(n => {
+      const dc = n.color === 'red' ? 'dot-red' : n.color === 'amber' ? 'dot-amber' : n.color === 'green' ? 'dot-green' : 'dot-blue';
+      html += `<li><span class="dot ${dc}"></span><span>${n.text}</span></li>`;
+    });
+    html += `</ul></div>`;
+  }
+
+  if (terms.roamNotes.length) {
+    html += `<div class="term-section"><div class="term-section-title">Live from Roam</div>`;
+    terms.roamNotes.forEach(n => {
+      html += `<div class="roam-insight">${n.replace(/\[\[|\]\]/g,'')}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `</div></div>`;
+  html += presetSaveHTML();
+  html += presetPanelHTML();
+  html += `<button class="btn btn-ghost restart-btn no-print" onclick="restart()">↩ Start a new deal</button>`;
+  app.innerHTML = html;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Deal presets ───────────────────────────────────────────────────────────────
+// Persisted in localStorage (works for a locally-opened file); falls back to
+// in-memory storage for the session if localStorage is unavailable.
+const PRESET_KEY = 'tw_presets_v1';
+let presetMem = {};
+function loadPresetStore() {
+  try { return JSON.parse(localStorage.getItem(PRESET_KEY)) || presetMem; }
+  catch { return presetMem; }
+}
+function savePresetStore(store) {
+  presetMem = store;
+  try { localStorage.setItem(PRESET_KEY, JSON.stringify(store)); } catch {}
+}
+function escHTML(x) {
+  return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function saveCurrentPreset() {
+  const input = document.getElementById('preset-name');
+  const name = (input && input.value || '').trim();
+  if (!name) { if (input) { input.focus(); input.style.borderColor = 'var(--amber)'; } return; }
+  const store = loadPresetStore();
+  store[name] = {
+    answers: JSON.parse(JSON.stringify(state.answers)),
+    step: state.step,
+    savedAt: new Date().toISOString(),
+  };
+  savePresetStore(store);
+  const flash = document.getElementById('preset-saved-flash');
+  if (flash) { flash.textContent = `✓ Saved "${name}"`; }
+  if (input) { input.value = ''; input.style.borderColor = ''; }
+}
+function loadPresetByName(name) {
+  const p = loadPresetStore()[name];
+  if (!p) return;
+  state.answers = JSON.parse(JSON.stringify(p.answers));
+  const total = buildStepList(state.answers).length;
+  state.step = Math.min(typeof p.step === 'number' ? p.step : total, total);
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function deletePresetByName(name) {
+  const store = loadPresetStore();
+  delete store[name];
+  savePresetStore(store);
+  render();
+}
+function presetPanelHTML() {
+  const store = loadPresetStore();
+  const names = Object.keys(store).sort((a, b) =>
+    (store[b].savedAt || '').localeCompare(store[a].savedAt || ''));
+  if (!names.length) return '';
+  const chips = names.map(n => {
+    const d = store[n].savedAt ? new Date(store[n].savedAt).toLocaleDateString('en-IN', {day:'numeric',month:'short'}) : '';
+    return `<span class="preset-chip">
+      <button class="preset-load" data-name="${escHTML(n)}" onclick="loadPresetByName(this.dataset.name)" title="Load this deal">📂 ${escHTML(n)}</button>
+      ${d ? `<span class="preset-meta">${d}</span>` : ''}
+      <button class="preset-del" data-name="${escHTML(n)}" onclick="deletePresetByName(this.dataset.name)" title="Delete preset">✕</button>
+    </span>`;
+  }).join('');
+  return `<div class="preset-panel no-print">
+    <div class="preset-panel-title">Saved Deals</div>
+    <div class="preset-list">${chips}</div>
+  </div>`;
+}
+function presetSaveHTML() {
+  return `<div class="preset-panel no-print">
+    <div class="preset-panel-title">Save This Deal as a Preset</div>
+    <div class="preset-save-row">
+      <input id="preset-name" class="preset-name-input" type="text" maxlength="60"
+             placeholder="e.g. FOCC acquisition — Project X"
+             onkeydown="if(event.key==='Enter')saveCurrentPreset()">
+      <button class="btn btn-primary" style="padding:9px 18px;font-size:0.82rem;" onclick="saveCurrentPreset()">💾 Save</button>
+      <span id="preset-saved-flash" class="preset-saved-flash"></span>
+    </div>
+  </div>`;
+}
+
+// ── Event handlers ─────────────────────────────────────────────────────────────
+function selectOption(id, value, isMulti) {
+  // Guard: silently ignore clicks on disabled options
+  if (computeDisabledOptions(id, state.answers)[value]) return;
+
+  if (isMulti) {
+    const cur = state.answers[id] || [];
+    state.answers[id] = cur.includes(value) ? cur.filter(v => v !== value) : [...cur, value];
+    render(); // re-render to show selection, but don't auto-advance multi-select
+  } else {
+    state.answers[id] = value;
+    // Show selection briefly, then auto-advance
+    render();
+    setTimeout(() => {
+      const allSteps = buildStepList(state.answers);
+      if (state.step < allSteps.length) { state.step++; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }, 260);
+  }
+}
+
+function nextStep() {
+  const allSteps = buildStepList(state.answers);
+  if (state.step < allSteps.length) { state.step++; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+function prevStep() {
+  if (state.step > 0) { state.step--; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+function restart() {
+  state.step = 0; state.answers = {};
+  render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+kb.load();
+render();
+</script>
+</body>
+</html>
