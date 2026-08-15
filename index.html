@@ -689,7 +689,7 @@ const CONDITIONAL_STEPS = [
     title: 'Company Type',
     condition: a => hasUse(a, 'land'),
     question: 'Is the issuing entity a Public Limited company?',
-    hint: 'Insurance companies can invest in Listed NCDs by FOCC borrowers for land acquisition only if issuer is a Public Limited company.',
+    hint: 'Historically insurers could not invest in shares/debentures of ANY private limited company (s.27A(4) Insurance Act — applied to FOCC and IOCC alike). The statutory bar was repealed 5 Feb 2026; a narrow IRDAI private-ltd window is pending gazette. Public Limited remains the clean path for insurance participation.',
     type: 'single',
     options: [
       { value: 'yes', icon: '🏛️', label: 'Yes — Public Limited company', sub: '' },
@@ -701,7 +701,7 @@ const CONDITIONAL_STEPS = [
     title: 'UOP Drafting',
     condition: a => hasUse(a, 'land'),
     question: 'How is the use of proceeds intended to be drafted?',
-    hint: 'Insurance companies investing in NCDs by IOCC borrowers for land are permissible only if UOP is NOT explicitly called out as land acquisition.',
+    hint: 'GCP-wrapping land UOP is MARKET PRACTICE for insurance comfort, not an IRDAI rule (no end-use restriction in IRDAI text). It IS however still driven by other regimes where they bite: ECB end-use rules, FPI unlisted-debt restrictions, bank finance norms.',
     type: 'single',
     options: [
       { value: 'explicit_land',  icon: '🏡', label: 'Explicitly as land / real estate acquisition', sub: 'Direct language in docs' },
@@ -940,13 +940,14 @@ function computeTerms(answers) {
       result.permittedFormats.push('ECB — INR-denominated (offshore lender)');
       result.notes.push({ color: 'blue', text: 'INR-denominated ECB: offshore lender extends INR-denominated debt under RBI ECB framework (Feb\'26). Same MAMP (3yr) and borrowing limits apply. ECB is defined by lender residency, not instrument currency.' });
     }
-    result.mandatoryTerms.push({ key: 'ECB Route', val: 'FEM (Borrowing and Lending) (First Amendment) Regulations, 2026 — notified & effective 16 Feb 2026 (regulation-level framework replacing the old Master Direction regime)', type: 'info' });
+    result.mandatoryTerms.push({ key: 'ECB Route', val: 'FEM (Borrowing and Lending) (First Amendment) Regulations, 2026 — Notification FEMA 3(R)(5)/2026-RB dated 9 Feb 2026, effective 16 Feb 2026 (regulation-level framework replacing the old Master Direction regime)', type: 'info' });
     result.mandatoryTerms.push({ key: 'Eligible Borrowers', val: 'Any person resident in India (other than an individual) established/registered under a Central or State Act — LLPs included; REITs/InvITs EXCLUDED; statutory bodies likely in (edge-case ambiguity flagged by counsel)', type: 'info' });
     result.mandatoryTerms.push({ key: 'Eligible Lenders', val: 'Any person resident outside India; branches of RBI-regulated entities; IFSC/GIFT City institutions. FATF/IOSCO lender-jurisdiction conditions dropped', type: 'info' });
     result.mandatoryTerms.push({ key: 'MAMP', val: 'Uniform 3-year Minimum Average Maturity Period across end-uses; manufacturing carve-out — 1–3 yr MAMP permitted up to USD 150mn outstanding', type: 'info' });
     result.mandatoryTerms.push({ key: 'Borrowing Limit (auto route)', val: 'Higher of USD 1bn outstanding ECB OR total borrowings (external + domestic) up to 300% of net worth — the 300% leg counts TOTAL borrowings, not just ECB; no limit for regulated financial sector borrowers', type: 'info' });
     result.mandatoryTerms.push({ key: 'All-in Cost', val: 'No ceiling — pricing to be \'in line with market conditions\'', type: 'ok' });
-    result.mandatoryTerms.push({ key: 'Security', val: 'Security regime liberalised; third-party security understood to be permitted — VERIFY explicit permission in the final regulation text before relying on it', type: 'warn' });
+    result.mandatoryTerms.push({ key: 'Security', val: 'CONFIRMED (Sch I Para 11): charge over immovable / movable / financial / intangible assets in favour of lender or security trustee — text is provider-agnostic, so THIRD-PARTY security (group-company share pledge, affiliate assets) is permitted; the old AD-bank approval gate is gone. Conditions: borrowing agreement must contain a security clause (draft third-party support as a borrower covenant to procure), NOC from existing Indian lenders for already-encumbered assets, enforcement claim capped at outstanding ECB', type: 'ok' });
+    result.mandatoryTerms.push({ key: 'Guarantees', val: 'Indian group companies / promoters CAN guarantee the ECB (FEM (Guarantees) Regulations 2026, Reg 5 proviso (iii) — resident surety + resident borrower; Form GRN quarterly reporting via AD bank). PROHIBITED: RBI-regulated entities (banks, NBFCs, HFCs) cannot issue ANY type of guarantee for an ECB (Sch I Para 11(3))', type: 'warn' });
     result.mandatoryTerms.push({ key: 'Currency', val: 'INR and FCY ECBs both valid, with two-way currency conversion permitted — ECB defined by lender residency, not instrument currency', type: 'info' });
     if (uses.includes('acquisition')) {
       if (isFOCC) {
@@ -1078,7 +1079,8 @@ function computeTerms(answers) {
     }
     result.investorConstraints.push({ investor: 'Offshore — FPI License', text: 'FPIs cannot give hard commitment letters with no-outs for bonds — a firm commitment to buy on a specific date is treated as a forward rate contract, which is prohibited.', type: 'warn' });
     result.investorConstraints.push({ investor: 'Offshore — FPI (Route)', text: 'VRR DISCONTINUED w.e.f. 1 Apr 2026 (RBI A.P. (DIR Series) Circular No. 21, 6 Feb 2026) — all FPI corporate debt investment now flows through the General Route; legacy VRR books migrated automatically (exit permitted after minimum retention). Short-term (30% <1yr bucket) and FPI concentration limits were already deleted in May 2025 (RBI/2025-26/35).', type: 'info' });
-    result.investorConstraints.push({ investor: 'Offshore — FPI (Concentration)', text: 'Single-FPI cap of 50% of an issue: VERIFY current status post-VRR merger against the RBI Master Direction on non-resident investment in debt instruments before relying on it in structuring.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI (Concentration)', text: 'Single-FPI cap CONFIRMED: an FPI (with related FPIs) cannot hold more than 50% of any single issue of a corporate debt security under the General Route — para 4.4(iv), RBI Master Direction (Non-resident Investment in Debt Instruments) Directions 2025, as updated 5 Jun 2026. Survived both the May\'25 limit deletions and the VRR merger. Check related-FPI aggregation when one foreign investor group anchors >50%.', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Offshore — FPI (Legacy VRR)', text: 'Legacy VRR positions remain EXEMPT from the 50% issue-wise cap and minimum residual maturity (para 5.4(v) survives) — an above-50% former-VRR anchor is grandfathered (hold to maturity, shift to General Route subject to limits, or exit after minimum retention per para 5.5(iii)). Fresh purchases outside a subsisting VRR commitment take the 50% cap in full.', type: 'info' });
   }
 
   // ── Domestic Banks ──
@@ -1089,8 +1091,8 @@ function computeTerms(answers) {
     result.investorConstraints.push({ investor: 'Domestic Banks', text: 'FOCC acquisition: non-bankable for domestic banks — RBI prohibits onshore bank lending for this purpose.', type: 'error' });
   }
   if (hasBanks && uses.includes('acquisition') && !isFOCC) {
-    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition)', text: 'RBI (Commercial Banks – Credit Facilities) Amendment Directions, 2026 (issued 13 Feb 2026, effective 1 Apr 2026): banks may lend for acquisition of shares by an IOCC. Final guardrails: (i) acquirer net worth ≥ ₹500 Cr + net profit in each of 3 preceding FYs, (ii) acquirer must be a non-financial company (or non-financial subsidiary / step-down SPV) — CIC exclusion to be verified in direction text, (iii) BBB-/investment-grade pre-disbursement rating required for UNLISTED acquirers, (iv) independent valuation — 1 valuer for listed targets, lower of 2 valuers for unlisted targets.', type: 'ok' });
-    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition — quantum)', text: 'Bank financing capped at 75% of acquisition value (min 25% acquirer contribution); post-acquisition consolidated D/E ≤ 3:1; acquisition must confer control within 12 months; instruments limited to equity/CCDs; incremental-stake financing only at 26/51/75/90% threshold crossings; per-bank cap 20% of eligible capital base (aggregate CME ceiling 40%).', type: 'warn' });
+    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition)', text: 'REVISED RBI (Commercial Banks – Credit Facilities) Amendment Directions — issued 13 Feb 2026, revised 30 Mar 2026, EFFECTIVE 1 JUL 2026 (early adoption by a bank in entirety permitted). Guardrails: (i) acquirer net worth ≥ ₹500 Cr + net profit in each of 3 preceding FYs, (ii) acquirer must be a non-financial company — definitionally EXCLUDES NBFCs incl. CICs (para 4(1)(xxiic): not a financial institution/NBFC per RBI Act); borrower may be the acquirer directly, an on-lent/direct non-financial subsidiary (Indian or overseas), or a step-down SPV (CIC Directions 2025 apply in full if the SPV/holding chain becomes a CIC), (iii) BBB-/investment-grade pre-disbursement rating for UNLISTED acquirers, (iv) independent valuation — 1 valuer for listed targets, lower of 2 for unlisted, customary methodology, (v) NEW target-side screen: the target must be non-financial AND have NO financial entities as subsidiaries or JVs (revised para 170B proviso); synergy assessed across the target\'s controlled group.', type: 'ok' });
+    result.investorConstraints.push({ investor: 'Domestic Banks (IOCC Acquisition — quantum)', text: 'Bank financing capped at 75% of acquisition value (min 25% acquirer contribution from own funds — internal accruals, asset sales/redemptions or fresh equity); post-acquisition consolidated D/E ≤ 3:1 on a continuous basis; acquisition must confer control within 12 months FROM FIRST DISBURSAL (revised clock — was agreement-execution date); instruments: equity shares, CCPS and CCDs conferring control (CCPS added in the revised text — single-source, eyeball the RBI PDF before relying); incremental-stake financing only at 26/51/75/90% threshold crossings; acquirer and target must not be related parties; per-bank cap 20% of eligible capital base within the 40% aggregate CME ceiling (para 98A, RBI Concentration Risk Management Amendment Directions 2026).', type: 'warn' });
   }
 
   // ── End-use specific ──
@@ -1105,7 +1107,7 @@ function computeTerms(answers) {
       result.notes.push({ color: 'blue', text: 'FOCC acquisition — ECB route increasingly viable post Feb\'26: Foreign banks can lend via ECB without the guardrails that Indian bank offshore branches face. Key benefits vs FPI bonds: NIL WHT via GIFT City, loan format avoids listed bond compliances.' });
     } else {
       result.mandatoryTerms.push({ key: 'IOCC Format', val: 'Bank loan, Listed NCD, or Unlisted NCD — all routes available (bank route per Feb\'26 Credit Facilities Amendment Directions, effective 1 Apr 2026)', type: 'ok' });
-      if (hasBanks) result.notes.push({ color: 'green', text: 'Since 1 Apr 2026 Indian banks CAN lend for acquisition of shares by an IOCC (RBI Credit Facilities Amendment Directions, 13 Feb 2026; early adoption was allowed). See Domestic Banks constraints for the full guardrail set — note the 75% funding cap and D/E ≤ 3:1 test drive deal sizing.' });
+      if (hasBanks) result.notes.push({ color: 'green', text: 'Indian banks CAN lend for acquisition of shares by an IOCC — Revised RBI Credit Facilities Amendment Directions (30 Mar 2026), effective 1 JUL 2026; a bank may adopt earlier only in entirety. See Domestic Banks constraints for the full guardrail set — the 75% funding cap, D/E ≤ 3:1 test and the new no-financial-subsidiaries target screen drive deal feasibility and sizing.' });
       if (hasFPI) result.notes.push({ color: 'blue', text: 'FPI route → instrument must be Listed NCD.' });
       if (hasMF) result.notes.push({ color: 'blue', text: 'Mutual Funds: can do Unlisted NCDs for acquisition, but participation size is restricted vs Listed format.' });
     }
@@ -1126,13 +1128,19 @@ function computeTerms(answers) {
   if (uses.includes('land')) {
     const isPubLtd = a.land_public_ltd === 'yes';
     const isGCP = a.land_uop_language === 'gcp_wrapped';
-    if (hasInsurance && isFOCC) {
-      if (isPubLtd) result.notes.push({ color: 'green', text: 'Insurance companies CAN invest in Listed NCDs by FOCC borrowers for land acquisition — issuer is Public Limited ✓' });
-      else result.warnings.push({ color: 'red', text: 'Insurance companies CANNOT invest in NCDs by FOCC borrowers for land unless issuer is a Public Limited company.' });
-    }
-    if (hasInsurance && !isFOCC) {
-      if (!isGCP) result.warnings.push({ color: 'amber', text: 'IOCC + Insurance for land acquisition: UOP must NOT explicitly state "land acquisition". Use GCP / general capex language.' });
-      else result.notes.push({ color: 'green', text: 'IOCC + Insurance: GCP-wrapped UOP language permits Insurance participation for land acquisition ✓' });
+    if (hasInsurance) {
+      // Issuer form — applies to FOCC and IOCC alike (s.27A(4) was never FOCC-specific)
+      if (isPubLtd) {
+        result.notes.push({ color: 'green', text: 'Insurance + issuer is Public Limited ✓ — the clean path. (The historical s.27A(4) Insurance Act bar on insurer investment in private-ltd shares/debentures — which applied to ALL issuers, FOCC and IOCC — was repealed w.e.f. 5 Feb 2026.)' });
+      } else {
+        result.warnings.push({ color: 'amber', text: 'Private Limited issuer + Insurance: the statutory bar (s.27A(4) Insurance Act, applied to ALL private-ltd issuers regardless of FOCC/IOCC) was REPEALED 5 Feb 2026 (Insurance 2.0). The enabling IRDAI window (AFI Second Amendment Regulations 2026, approved 28 Jul 2026 — GAZETTE UNCONFIRMED) is narrow: issuer net worth ≥ ₹25 Cr, net profit in 2 of preceding 3 FYs, ~3% (life) / 5% (general) caps aggregated with AIF/VCF, promoter-group companies excluded. Treat insurance demand as limited; confirm gazette status and final caps before relying. Public Limited remains the clean path.' });
+      }
+      // UOP drafting — market practice, not IRDAI law
+      if (!isGCP) {
+        result.warnings.push({ color: 'amber', text: 'Insurance + explicit land UOP: GCP-wrapping is MARKET PRACTICE comfort, not an IRDAI requirement — no end-use restriction on land/real-estate debt exists in IRDAI text (eligibility turns on issuer form, security/rating and exposure norms). Many insurer credit teams will still prefer GCP language; where ECB/FPI/bank money is also in the deal, THEIR end-use rules do bind.' });
+      } else {
+        result.notes.push({ color: 'green', text: 'Insurance + GCP-wrapped UOP ✓ — satisfies the market-practice preference. (Note: not an IRDAI legal requirement — insurer eligibility turns on issuer form, security/rating and exposure norms, not end use.)' });
+      }
     }
     result.notes.push({ color: 'blue', text: 'Real Estate NCDs overcome the UOP restriction that Loans face. Useful to differentiate from bank lenders.' });
   }
@@ -1144,7 +1152,7 @@ function computeTerms(answers) {
   // ── Listed NCD documentation ──
   if (result.permittedFormats.includes('Listed NCD')) {
     result.mandatoryTerms.push({ key: 'Audited Financials', val: '3 years\' audited financials required (unless newly formed entity)', type: 'info' });
-    result.mandatoryTerms.push({ key: 'Financial Staleness', val: 'Latest financials: audited or limited reviewed, ≤6 months from EBP bid date', type: 'info' });
+    result.mandatoryTerms.push({ key: 'Financial Staleness', val: 'CONFIRMED current: audited financials ≤6 months old at filing / issue opening (EBP bid) date — Reg 45(3) & 50A(8), NCS Regulations (consolidated text as on 21 Jan 2026). LODR-compliant listed issuers (and subsidiaries of equity-listed entities) may bridge the stub with unaudited financials + limited review report as filed with exchanges. 3 FYs audited + stub per Schedule I cl. 3.3.10 (web-link/QR presentation option for already-listed issuers). Under a 1-yr GID, the KID must refresh financials older than 6 months (Reg 50A(6)(b))', type: 'info' });
     result.mandatoryTerms.push({ key: 'EBP Requirement', val: 'IM and disclosure material must be published on EBP. EBP mandatory for private placements ≥ ₹20 Cr (single / shelf / annual aggregate) — threshold cut from ₹50 Cr by SEBI circular dated 16 May 2025; first-time issuers file 3 working days before bidding opens', type: 'info' });
     result.notes.push({ color: 'blue', text: 'HVDLE threshold (LODR Amendment, gazetted 20 Jan 2026): cumulative listed debt > INR 5,000 Cr triggers HVDLE status (up from INR 1,000 Cr) — enhanced governance applies (secretarial audit, RPT under Reg 23, alignment to equity-listed norms). Status tested on principal outstanding as at the 20 Jan 2026 notification; exit only after staying below INR 5,000 Cr for 3 consecutive FYs.' });
   }
@@ -1162,6 +1170,28 @@ function computeTerms(answers) {
 // PRECEDENT_KB_START
 const PRECEDENT_KB = [];
 // PRECEDENT_KB_END
+
+// INVESTOR_INTEL_START
+const INVESTOR_INTEL = [];
+// INVESTOR_INTEL_END
+
+function matchInvestorIntel(a, terms) {
+  if (!INVESTOR_INTEL.length) return [];
+  const investors = a.investors || [];
+  const uses = Array.isArray(a.end_use) ? a.end_use : (a.end_use ? [a.end_use] : []);
+  const sec = a.security_type || [];
+  const unlistedOK = terms.permittedFormats.includes('Unlisted NCD');
+  return INVESTOR_INTEL.filter(r => {
+    if (r.cat !== 'other' && !investors.includes(r.cat)) return false;
+    const c = r.if || {};
+    if (c.unlisted && !unlistedOK) return false;
+    if (c.rating && !c.rating.includes(a.rating)) return false;
+    if (c.tenor && !c.tenor.includes(a.tenor)) return false;
+    if (c.security && !c.security.some(s => sec.includes(s))) return false;
+    if (c.uses && !c.uses.some(u => uses.includes(u))) return false;
+    return true;
+  });
+}
 
 function ratingBand(rating) {
   if (rating === 'aaa') return 'AAA';
@@ -1558,6 +1588,16 @@ async function renderOutput(app, allSteps) {
     terms.investorConstraints.forEach(c => {
       const dc = c.type === 'error' ? 'dot-red' : c.type === 'warn' ? 'dot-amber' : 'dot-blue';
       html += `<li><span class="dot ${dc}"></span><span><strong>${c.investor}:</strong> ${c.text}</span></li>`;
+    });
+    html += `</ul></div>`;
+  }
+
+  const intel = matchInvestorIntel(a, terms);
+  if (intel.length) {
+    html += `<div class="term-section"><div class="term-section-title">Investor Intel (private KB)</div><ul class="flag-list">`;
+    intel.forEach(r => {
+      const dc = r.type === 'error' ? 'dot-red' : r.type === 'warn' ? 'dot-amber' : 'dot-blue';
+      html += `<li><span class="dot ${dc}"></span><span><strong>${r.h}:</strong> ${r.text}</span></li>`;
     });
     html += `</ul></div>`;
   }
